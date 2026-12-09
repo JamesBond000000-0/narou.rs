@@ -1,0 +1,145 @@
+name: Tauri GUI (Windows)
+
+# narou.rs かんたん起動 GUI (Tauri) のビルドと配布。
+# - feature-tauri-gui への push では型検査とビルド+スモークテストを行い、exe を Artifact に上げる
+# - gui-v* タグの push で GitHub Release を作り、単体 exe を添付する
+# 配布 exe は narou_rs (Lite / GPL) を埋め込むため GPL-3.0 の配布物として扱う。
+# 既存の release.yml (本体 zip) とは独立したワークフロー。
+
+on:
+  push:
+    branches: [feature-tauri-gui]
+    tags: ["gui-v*"]
+    paths:
+      - "gui/**"
+      - ".github/workflows/tauri-gui-release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tauri-gui-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: GUI 型検査
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable
+          target: x86_64-pc-windows-msvc
+      - name: JSON 構文確認
+        shell: pwsh
+        run: |
+          Get-Content gui/src-tauri/tauri.conf.json -Raw | ConvertFrom-Json | Out-Null
+          Get-Content gui/src-tauri/capabilities/default.json -Raw | ConvertFrom-Json | Out-Null
+      - name: cargo check (GUI)
+        working-directory: gui/src-tauri
+        shell: pwsh
+        run: cargo check --locked
+
+  build:
+    name: GUI ビルド (単体 exe)
+    needs: check
+    runs-on: windows-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    env:
+      CARGO_TERM_COLOR: always
+      # ランタイム (VC++ 再配布可能パッケージ) なしで動くよう静的 CRT でリンクする。
+      RUSTFLAGS: -C target-feature=+crt-static
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable
+          target: x86_64-pc-windows-msvc
+      - name: narou_rs 本体 (Lite) をビルド
+        shell: pwsh
+        run: cargo build --release --locked -p narou_rs --features lite --bin narou_rs --bin narou_rs_updater
+      - name: Tauri GUI をビルド
+        shell: pwsh
+        run: cargo build --release --locked --manifest-path gui/src-tauri/Cargo.toml
+      - name: スモークテスト (起動・展開・初期化・リスナー確認)
+        shell: pwsh
+        run: |
+          $exe = "gui/src-tauri/target/release/narou_rs_gui.exe"
+          if (-not (Test-Path $exe)) { throw "GUI exe が見つかりません: $exe" }
+          $size = (Get-Item $exe).Length
+          Write-Host "GUI exe size: $size bytes"
+          if ($size -lt 10MB) { throw "GUI exe が小さすぎます ($size bytes)。埋め込みに失敗している可能性があります" }
+          $proc = Start-Process $exe -PassThru
+          try {
+            $deadline = (Get-Date).AddSeconds(60)
+            $extracted = Join-Path $env:LOCALAPPDATA "narou-gui\bin\narou_rs.exe"
+            $library = Join-Path $env:USERPROFILE "Documents\narou-novels\.narou"
+            $listenProc = $null
+            while ((Get-Date) -lt $deadline) {
+              if ($proc.HasExited) { throw "GUI が終了コード $($proc.ExitCode) で終了しました" }
+              $srv = Get-Process narou_rs -ErrorAction SilentlyContinue | Select-Object -First 1
+              $tcp = $null
+              if ($srv) { $tcp = Get-NetTCPConnection -State Listen -OwningProcess $srv.Id -ErrorAction SilentlyContinue }
+              if ((Test-Path $extracted) -and (Test-Path $library) -and $tcp) {
+                $listenProc = $srv
+                break
+              }
+              Start-Sleep -Seconds 2
+            }
+            if ($proc.HasExited) { throw "GUI が終了コード $($proc.ExitCode) で終了しました" }
+            if (-not (Test-Path $extracted)) { throw "narou_rs.exe の展開を確認できませんでした: $extracted" }
+            if (-not (Test-Path $library)) { throw "ライブラリの初期化を確認できませんでした: $library" }
+            if (-not $listenProc) { throw "narou_rs サーバーのリスナーを確認できませんでした" }
+            $tcp = Get-NetTCPConnection -State Listen -OwningProcess $listenProc.Id | Select-Object -First 1
+            Write-Host "Server listening on $($tcp.LocalAddress):$($tcp.LocalPort) (pid $($listenProc.Id))"
+            Write-Host "SMOKE OK"
+          } finally {
+            if (-not $proc.HasExited) { taskkill /PID $proc.Id /T /F 2>$null | Out-Null }
+          }
+      - name: 配布ファイルを用意する
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item gui/src-tauri/target/release/narou_rs_gui.exe dist/narou-rs-gui-windows-x64.exe
+          $hash = (Get-FileHash dist/narou-rs-gui-windows-x64.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  narou-rs-gui-windows-x64.exe" | Set-Content -Encoding ascii dist/SHA256SUMS.txt
+          Get-ChildItem dist | Select-Object Name, Length
+      - name: exe を Artifact として保存
+        uses: actions/upload-artifact@v4
+        with:
+          name: narou-rs-gui-windows-x64
+          path: dist/narou-rs-gui-windows-x64.exe
+          if-no-files-found: error
+      - name: GitHub Release を作成 (タグ push 時)
+        if: startsWith(github.ref, 'refs/tags/gui-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: narou.rs かんたん起動 GUI ${{ github.ref_name }}
+          body: |
+            ## narou.rs かんたん起動 GUI (Windows x64)
+
+            ダブルクリックするだけで使える単体 exe です。Rust や PATH の設定、AozoraEpub3 のインストールは不要です。
+
+            - 本体 (AozoraEpub3_Lite 組込み版) とサイト定義を exe に埋め込み、初回起動時に自動展開します
+            - 小説ライブラリは既定で `ドキュメント\narou-novels` に自動作成されます (ランチャー画面で変更可能)
+            - 起動すると内蔵 Web UI がアプリウィンドウで開きます
+
+            ### 必要なもの
+            - Windows 10/11 (x64)
+            - Microsoft Edge WebView2 ランタイム (Windows 11 には標準搭載。Windows 10 ではインストーラーでの導入が必要な場合があります)
+
+            ### 注意
+            - この配布物は AozoraEpub3_Lite (GPL-3.0) を含むため GPL-3.0 として配布されます。通常の BSD 版 zip とは異なる点に注意してください。
+            - 未署名の実行ファイルです。Windows の SmartScreen に表示された場合は「詳細情報」→「実行」を選んでください。
+
+            チェックサムは `SHA256SUMS.txt` を確認してください。
+          files: |
+            dist/narou-rs-gui-windows-x64.exe
+            dist/SHA256SUMS.txt
+          fail_on_unmatched_files: true
