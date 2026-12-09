@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>narou.rs かんたん起動</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="app">
+  <header class="hero">
+    <div class="logo" aria-hidden="true">N</div>
+    <div>
+      <h1>narou.rs かんたん起動</h1>
+      <p class="lead">小説家になろう・カクヨムなどの Web 小説を保存・更新・変換するツールです。<br>
+      初期設定は不要です。このウィンドウを開くだけでサーバーが起動し、Web UI が開きます。</p>
+    </div>
+  </header>
+
+  <div id="error-banner" class="error-banner" hidden></div>
+
+  <section class="card">
+    <div class="row between">
+      <span class="label">状態</span>
+      <span id="status-pill" class="pill pill-idle">起動待ち…</span>
+    </div>
+    <div class="row between">
+      <span class="label">サーバーURL</span>
+      <span id="base-url" class="mono dim">—</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="row between">
+      <span class="label">小説ライブラリ</span>
+      <span id="init-badge" class="badge">—</span>
+    </div>
+    <p id="library-path" class="mono path">—</p>
+    <p class="dim small">ダウンロードした小説と設定はこのフォルダに保存されます。
+    初回は自動で初期化されるので、空のフォルダを選んで大丈夫です。</p>
+    <div class="row gap">
+      <button id="btn-choose" type="button">フォルダを選ぶ…</button>
+      <button id="btn-open-folder" type="button">フォルダを開く</button>
+    </div>
+  </section>
+
+  <section class="actions">
+    <button id="btn-main" type="button" class="primary big">Web UI を開く</button>
+    <div class="row gap wrap">
+      <button id="btn-browser" type="button">ブラウザで開く</button>
+      <button id="btn-restart" type="button">サーバー再起動</button>
+      <button id="btn-stop" type="button">サーバー停止</button>
+      <button id="btn-quit" type="button" class="danger">終了</button>
+    </div>
+  </section>
+
+  <details class="card log-card" id="log-details">
+    <summary>起動ログ <span class="dim small">(不具合のときに確認します)</span></summary>
+    <pre id="log" class="log" aria-label="起動ログ"></pre>
+  </details>
+
+  <footer class="dim small">
+    <p>このウィンドウを閉じるとサーバーも終了します。Web UI のウィンドウを閉じてもサーバーは動き続け、
+    上の「Web UI を開く」からいつでも再表示できます。</p>
+    <p>EPUB 変換は本体に同梱のエンジンを使うため、外部ツールのインストールは不要です。
+    ログインが必要な作品については Web UI の設定画面から取り込めます。</p>
+  </footer>
+</main>
+<script src="main.js"></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "narou.rs かんたん起動ランチャー (main ウィンドウ) 用ケイパビリティ",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

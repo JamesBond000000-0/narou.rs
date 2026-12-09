@@ -1,0 +1,242 @@
+:root {
+  --bg: #f4f6fb;
+  --card: #ffffff;
+  --text: #1c2333;
+  --dim: #667085;
+  --line: #d9e0ec;
+  --accent: #2563eb;
+  --accent-dark: #1d4ed8;
+  --ok: #15803d;
+  --ok-bg: #dcfce7;
+  --warn: #b45309;
+  --warn-bg: #fef3c7;
+  --err: #b91c1c;
+  --err-bg: #fee2e2;
+  --radius: 0.75em;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Segoe UI", "Yu Gothic UI", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.app {
+  max-width: 44em;
+  margin: 0 auto;
+  padding: 1.4em 1.2em 2em;
+  display: flex;
+  flex-direction: column;
+  gap: 1em;
+}
+
+.hero {
+  display: flex;
+  gap: 1em;
+  align-items: flex-start;
+}
+
+.logo {
+  flex: none;
+  width: 3.4em;
+  height: 3.4em;
+  border-radius: 0.7em;
+  background: linear-gradient(135deg, #2563eb, #0d9488);
+  color: #fff;
+  font-size: 1.6em;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0.3em 0.9em rgba(37, 99, 235, 0.35);
+}
+
+h1 {
+  font-size: 1.45em;
+  margin: 0 0 0.25em;
+}
+
+.lead {
+  margin: 0;
+  color: var(--dim);
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1em 1.1em;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+}
+
+.row.between {
+  justify-content: space-between;
+  gap: 1em;
+  padding: 0.2em 0;
+}
+
+.row.gap {
+  gap: 0.6em;
+  margin-top: 0.7em;
+}
+
+.row.wrap {
+  flex-wrap: wrap;
+}
+
+.label {
+  font-weight: 600;
+}
+
+.pill {
+  border-radius: 999px;
+  padding: 0.15em 0.9em;
+  font-weight: 600;
+  font-size: 0.9em;
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
+.pill-ok {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
+.pill-idle {
+  background: #e5e9f2;
+  color: var(--dim);
+}
+
+.badge {
+  border-radius: 0.4em;
+  padding: 0.1em 0.6em;
+  font-size: 0.85em;
+  background: #e5e9f2;
+  color: var(--dim);
+}
+
+.badge-ok {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
+.mono {
+  font-family: Consolas, "Cascadia Mono", monospace;
+}
+
+.dim {
+  color: var(--dim);
+}
+
+.small {
+  font-size: 0.85em;
+}
+
+.path {
+  margin: 0.4em 0 0.2em;
+  word-break: break-all;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 0.5em;
+  padding: 0.5em 0.7em;
+}
+
+button {
+  font: inherit;
+  font-size: 0.95em;
+  padding: 0.45em 1em;
+  border-radius: 0.55em;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--text);
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent-dark);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 700;
+}
+
+button.primary:hover:not(:disabled) {
+  background: var(--accent-dark);
+  color: #fff;
+}
+
+button.big {
+  width: 100%;
+  font-size: 1.15em;
+  padding: 0.7em 1em;
+}
+
+button.danger:hover:not(:disabled) {
+  border-color: var(--err);
+  color: var(--err);
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6em;
+}
+
+.error-banner {
+  background: var(--err-bg);
+  color: var(--err);
+  border: 1px solid var(--err);
+  border-radius: var(--radius);
+  padding: 0.8em 1em;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.log-card summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.log {
+  margin: 0.8em 0 0;
+  max-height: 14em;
+  overflow: auto;
+  background: #101828;
+  color: #d0d5dd;
+  border-radius: 0.5em;
+  padding: 0.8em;
+  font-family: Consolas, "Cascadia Mono", monospace;
+  font-size: 0.8em;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+footer p {
+  margin: 0.3em 0;
+}
