@@ -442,7 +442,7 @@ fn kill_server_tree(inner: &Inner) {
 }
 
 fn child_exited(inner: &Inner) -> bool {
-    let mut guard = inner.child.lock().unwrap();
+    let guard = inner.child.lock().unwrap();
     guard.is_none()
 }
 
@@ -471,9 +471,13 @@ fn start_server_internal(app: &AppHandle, inner: &Arc<Inner>) -> Result<String, 
 
 fn start_server_inner(app: &AppHandle, inner: &Arc<Inner>) -> Result<String, String> {
     if inner.ready.load(Ordering::SeqCst) {
-        let mut guard = inner.child.lock().unwrap();
-        let alive = matches!(guard.as_mut(), Some(c) if c.try_wait().is_ok_and(|s| s.is_none()));
-        drop(guard);
+        let alive = {
+            let mut guard = inner.child.lock().unwrap();
+            match guard.as_mut() {
+                Some(c) => c.try_wait().is_ok_and(|s| s.is_none()),
+                None => false,
+            }
+        };
         if alive {
             return Ok(inner.base_url.lock().unwrap().clone().unwrap_or_default());
         }
@@ -821,7 +825,8 @@ async fn start_server(
     state: State<'_, Arc<Inner>>,
 ) -> Result<StatePayload, String> {
     let inner = Arc::clone(&*state);
-    tauri::async_runtime::spawn_blocking(move || start_server_internal(&app, &inner))
+    let inner2 = Arc::clone(&inner);
+    tauri::async_runtime::spawn_blocking(move || start_server_internal(&app, &inner2))
         .await
         .map_err(|e| e.to_string())??;
     Ok(inner.payload())
@@ -833,9 +838,10 @@ async fn restart_server(
     state: State<'_, Arc<Inner>>,
 ) -> Result<StatePayload, String> {
     let inner = Arc::clone(&*state);
+    let inner2 = Arc::clone(&inner);
     tauri::async_runtime::spawn_blocking(move || {
-        kill_server_tree(&inner);
-        start_server_internal(&app, &inner)
+        kill_server_tree(&inner2);
+        start_server_internal(&app, &inner2)
     })
     .await
     .map_err(|e| e.to_string())??;
@@ -845,7 +851,8 @@ async fn restart_server(
 #[tauri::command]
 async fn stop_server(state: State<'_, Arc<Inner>>) -> Result<StatePayload, String> {
     let inner = Arc::clone(&*state);
-    tauri::async_runtime::spawn_blocking(move || kill_server_tree(&inner))
+    let inner2 = Arc::clone(&inner);
+    tauri::async_runtime::spawn_blocking(move || kill_server_tree(&inner2))
         .await
         .map_err(|e| e.to_string())?;
     Ok(inner.payload())
